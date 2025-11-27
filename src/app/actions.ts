@@ -2,6 +2,7 @@
 'use server';
 
 import { analyzeMoodFromJournalEntry } from '@/ai/flows/analyze-mood-from-journal-entry';
+import { continueAIChat } from '@/ai/flows/continue-ai-chat';
 import { getPersonalizedWellnessTips } from '@/ai/flows/get-personalized-wellness-tips';
 import { startAIChatFromJournalEntry } from '@/ai/flows/start-ai-chat-from-journal-entry';
 import { z } from 'zod';
@@ -30,6 +31,25 @@ export async function startAiChatAction(entry: string) {
     }
     return { error: 'Failed to start chat. Please try again.' };
   }
+}
+
+export async function continueAIChatAction(history: any[], newMessage: string) {
+    try {
+        // Basic validation
+        z.array(z.object({
+            role: z.enum(['user', 'model']),
+            content: z.string(),
+        })).parse(history);
+        z.string().min(1).parse(newMessage);
+
+        return await continueAIChat({ history, newMessage });
+
+    } catch (e) {
+        if (e instanceof z.ZodError) {
+            return { error: 'Invalid chat input.' };
+        }
+        return { error: 'Failed to get AI response. Please try again.' };
+    }
 }
 
 export async function getWellnessTipsAction(entry: string, mood: string) {

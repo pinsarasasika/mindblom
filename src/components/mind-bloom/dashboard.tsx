@@ -9,11 +9,13 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { BarChart, BookHeart, BrainCircuit, Check, ClipboardList, Loader2, Lock, MessageCircle, Plus, Sparkles, Sprout } from 'lucide-react';
+import { BarChart, BookHeart, Loader2, Lock, MessageCircle, Plus, Sparkles, Sprout } from 'lucide-react';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '../ui/separator';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 type MoodAnalysis = {
   mood: string;
@@ -35,54 +37,6 @@ const MOOD_MAPPING: { [key: string]: { value: number; color: string; icon: React
   Mixed: { value: 2, color: 'hsl(var(--primary))', icon: () => <span className="text-2xl">🤔</span> },
 };
 
-
-const AIFriendChat = ({ entry }: { entry: JournalEntry }) => {
-  const [chatContent, setChatContent] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchChat = async () => {
-      setIsLoading(true);
-      const result = await startAiChatAction(entry.content);
-      if (result && 'aiResponse' in result) {
-        setChatContent(result.aiResponse);
-      } else {
-        setChatContent('Sorry, I had trouble starting our chat. Please try again.');
-      }
-      setIsLoading(false);
-    };
-    fetchChat();
-  }, [entry]);
-
-  return (
-    <DialogContent className="sm:max-w-[425px] md:max-w-[600px]">
-      <DialogHeader>
-        <DialogTitle className="font-headline flex items-center gap-2 text-2xl">
-          <Sparkles className="text-primary-foreground fill-primary" />
-          AI Friend
-        </DialogTitle>
-      </DialogHeader>
-      <div className="p-4 rounded-lg bg-secondary/50 min-h-[200px]">
-        {isLoading ? (
-          <div className="flex items-center justify-center h-full">
-            <Loader2 className="animate-spin text-primary" size={32} />
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="flex gap-3">
-              <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
-                <Sparkles className="text-primary-foreground" />
-              </div>
-              <div className="p-3 rounded-lg bg-background shadow-sm">
-                <p className="text-sm">{chatContent}</p>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </DialogContent>
-  );
-};
 
 const WellnessTips = ({ entry }: { entry: JournalEntry }) => {
   const [tips, setTips] = useState<string | null>(null);
@@ -360,6 +314,12 @@ export default function Dashboard() {
 
 
 function JournalEntryCard({ entry }: { entry: JournalEntry }) {
+  const router = useRouter();
+
+  const handleChatClick = () => {
+    router.push(`/chat/${entry.id}?entry=${encodeURIComponent(entry.content)}`);
+  };
+
   return (
     <Card className="transition-all hover:shadow-md">
         <CardHeader>
@@ -385,12 +345,9 @@ function JournalEntryCard({ entry }: { entry: JournalEntry }) {
             )}
         </CardContent>
         <CardFooter className="flex gap-2">
-            <Dialog>
-                <DialogTrigger asChild>
-                    <Button variant="secondary" size="sm"><MessageCircle className="mr-2 h-4 w-4"/>Chat with AI Friend</Button>
-                </DialogTrigger>
-                <AIFriendChat entry={entry} />
-            </Dialog>
+            <Button variant="secondary" size="sm" onClick={handleChatClick}>
+                <MessageCircle className="mr-2 h-4 w-4"/>Chat with AI Friend
+            </Button>
             <Dialog>
                 <DialogTrigger asChild>
                     <Button variant="outline" size="sm"><Sprout className="mr-2 h-4 w-4"/>Get Wellness Tips</Button>
